@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kategori Sampah - EcoWaste</title>
+    <link rel="stylesheet" th:href="@{/css/dashboard.css}">
+</head>
+<body>
+    <div class="app-container">
+        <div th:replace="~{fragments/sidebar :: sidebar(activeMenu='categories')}"></div>
+
+        <main class="main-content">
+            <header class="page-header">
+                <div>
+                    <p class="page-kicker">Data Master</p>
+                    <h1>Kategori Sampah</h1>
+                    <p class="subtitle">Kelola kelompok sampah seperti Organik, Anorganik, dan B3.</p>
+                </div>
+                <div class="user-profile">
+                    <div class="avatar" th:text="${#strings.substring(#authentication.principal.nama, 0, 1)}">A</div>
+                    <div>
+                        <span class="user-profile-name" th:text="${#authentication.principal.nama}">Admin</span>
+                        <span class="badge badge-admin">ADMIN</span>
+                    </div>
+                </div>
+            </header>
+
+            <div th:if="${successMessage}" class="alert alert-success" th:text="${successMessage}">Data berhasil disimpan.</div>
+            <div th:if="${errorMessage}" class="alert alert-danger" th:text="${errorMessage}">Terjadi kesalahan.</div>
+
+            <div class="toolbar">
+                <div class="toolbar-copy">
+                    <h2>Daftar Kategori</h2>
+                    <p>Kategori membantu pemilahan dan laporan total berat sampah.</p>
+                </div>
+                <div class="search-wrapper">
+                    <svg class="search-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="m21 21-5-5m2-5a7 7 0 1 1-14 0 7 7 0 0 1 14 0Z"></path>
+                    </svg>
+                    <input type="text" id="categorySearch" class="search-input" placeholder="Cari kategori..." onkeyup="filterTable('categorySearch','categoryTable','.category-name')">
+                </div>
+                <button type="button" class="btn btn-primary" onclick="openCategoryForm()">
+                    Tambah Kategori
+                </button>
+            </div>
+
+            <div class="stack">
+                <section class="card card-soft">
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="modern-table table-tight" id="categoryTable">
+                                <colgroup>
+                                    <col class="col-id">
+                                    <col>
+                                    <col class="col-actions">
+                                </colgroup>
+                                <thead>
+                                    <tr>
+                                        <th>ID</th>
+                                        <th>Nama Kategori</th>
+                                        <th class="col-actions-cell">Aksi</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr th:each="cat : ${categories}" th:id="'cat-row-' + ${cat.idCategory}">
+                                        <td th:text="${cat.idCategory}">1</td>
+                                        <td>
+                                            <span class="badge category-name" th:classappend="${'badge-' + #strings.toLowerCase(cat.namaKategori)}" th:text="${cat.namaKategori}">Organik</span>
+                                        </td>
+                                        <td class="col-actions-cell">
+                                            <div class="action-buttons">
+                                                <button type="button" class="btn btn-sm btn-warning"
+                                                        onclick="editCategory(this)"
+                                                        th:data-id="${cat.idCategory}"
+                                                        th:data-nama="${cat.namaKategori}">
+                                                    Edit
+                                                </button>
+                                                <a th:href="@{/categories-page/delete/{id}(id=${cat.idCategory})}" class="btn btn-sm btn-danger" onclick="return confirmDelete('Hapus kategori ini? Data jenis sampah terkait dapat terdampak.')">Hapus</a>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    <tr th:if="${#lists.isEmpty(categories)}">
+                                        <td colspan="3">
+                                            <div class="empty-state">
+                                                <span class="empty-icon" aria-hidden="true">
+                                                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 7h.01M4 4h6l10 10-6 6L4 10V4Z"></path>
+                                                    </svg>
+                                                </span>
+                                                <p class="empty-title">Belum ada kategori</p>
+                                                <p class="empty-desc">Tambahkan kategori sampah untuk mengelompokkan jenis sampah.</p>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <div class="modal-overlay" id="formModal" aria-hidden="true">
+                <section class="modal-dialog card card-soft modal-dialog-sm" id="formCard" role="dialog" aria-modal="true" aria-labelledby="formTitle">
+                    <div class="modal-header">
+                        <div>
+                            <h2 id="formTitle">Tambah Kategori Sampah</h2>
+                            <p>Gunakan nama kategori yang singkat dan mudah dipahami.</p>
+                        </div>
+                        <button type="button" class="icon-button" onclick="resetCategoryForm(); closeFormModal()" aria-label="Tutup popup">
+                            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 6l12 12M18 6 6 18"></path>
+                            </svg>
+                        </button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="section-header">
+                            <div>
+                                <p class="helper-text">Kategori akan digunakan pada Jenis Sampah dan Laporan.</p>
+                            </div>
+                            <span class="badge edit-form-indicator" id="editIndicator">MODE EDIT</span>
+                        </div>
+
+                        <form th:action="@{/categories-page/save}" method="post" id="categoryForm">
+                            <input type="hidden" id="idCategory" name="idCategory">
+                            <div class="form-group">
+                                <label class="form-label" for="namaKategori">Nama Kategori</label>
+                                <input type="text" id="namaKategori" name="namaKategori" class="form-control" placeholder="Contoh: Organik, Anorganik, B3" required>
+                                <p class="helper-text">Kategori Organik, Anorganik, dan B3 akan otomatis tampil sebagai badge berbeda.</p>
+                            </div>
+                            <div class="form-actions">
+                                <button type="button" class="btn btn-outline" onclick="resetCategoryForm(); closeFormModal()">Batal</button>
+                                <button type="submit" id="btnSubmit" class="btn btn-primary">Simpan Kategori</button>
+                            </div>
+                        </form>
+                    </div>
+                </section>
+            </div>
+        </main>
+    </div>
+    <script th:src="@{/js/dashboard.js}"></script>
+</body>
+</html>

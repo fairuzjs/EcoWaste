@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Akses Ditolak - EcoWaste</title>
+    <link rel="stylesheet" th:href="@{/css/dashboard.css}">
+</head>
+<body>
+    <main class="simple-page">
+        <section class="simple-card" aria-label="Akses ditolak">
+            <span class="brand-mark" aria-hidden="true">
+                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v4m0 4h.01M5 19h14L12 4 5 19Z"></path>
+                </svg>
+            </span>
+            <p class="page-kicker">Akses Ditolak</p>
+            <h1>Anda tidak memiliki izin</h1>
+            <p>Halaman ini hanya dapat dibuka oleh role tertentu. Sistem tetap melindungi menu dan data sesuai hak akses ADMIN dan WARGA.</p>
+
+            <div class="simple-actions">
+                <a sec:authorize="hasRole('ADMIN')" th:href="@{/dashboard}" class="btn btn-primary">Kembali ke Dashboard</a>
+                <a sec:authorize="hasRole('WARGA')" th:href="@{/warga/dashboard}" class="btn btn-primary">Kembali ke Dashboard Saya</a>
+                <button type="button" class="btn btn-outline" onclick="history.back()">Kembali</button>
+            </div>
+        </section>
+    </main>
+</body>
+</html>

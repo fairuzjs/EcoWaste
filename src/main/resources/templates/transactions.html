@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Transaksi Setoran - EcoWaste</title>
+    <link rel="stylesheet" th:href="@{/css/dashboard.css}">
+</head>
+<body>
+    <div class="app-container">
+        <div th:replace="~{fragments/sidebar :: sidebar(activeMenu='transactions')}"></div>
+
+        <main class="main-content">
+            <header class="page-header">
+                <div>
+                    <p class="page-kicker">Operasional</p>
+                    <h1>Transaksi Setoran</h1>
+                    <p class="subtitle">Catat setoran sampah warga berdasarkan tanggal, jenis sampah, dan jumlah kilogram.</p>
+                </div>
+                <div class="user-profile">
+                    <div class="avatar" th:text="${#strings.substring(#authentication.principal.nama, 0, 1)}">A</div>
+                    <div>
+                        <span class="user-profile-name" th:text="${#authentication.principal.nama}">Admin</span>
+                        <span class="badge badge-admin">ADMIN</span>
+                    </div>
+                </div>
+            </header>
+
+            <div th:if="${successMessage}" class="alert alert-success" th:text="${successMessage}">Data berhasil disimpan.</div>
+            <div th:if="${errorMessage}" class="alert alert-danger" th:text="${errorMessage}">Terjadi kesalahan.</div>
+
+            <section class="summary-panel summary-panel-compact" aria-label="Ringkasan transaksi">
+                <div class="summary-copy">
+                    <h2>Ringkasan Setoran</h2>
+                    <p>Total transaksi dan berat sampah dari data yang tercatat.</p>
+                </div>
+                <div class="summary-metrics">
+                <div class="metric-card">
+                    <div class="stat-icon blue">
+                        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"></path>
+                        </svg>
+                    </div>
+                    <div>
+                        <p class="stat-label">Jumlah Transaksi</p>
+                        <p class="stat-number" th:text="${#lists.size(transactions)}">0</p>
+                    </div>
+                </div>
+                <div class="metric-card metric-card-strong">
+                    <div class="stat-icon">
+                        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 20h12M12 4v16M7 7l-3 6h6L7 7Zm10 0-3 6h6l-3-6Z"></path>
+                        </svg>
+                    </div>
+                    <div>
+                        <p class="stat-label">Total Setoran</p>
+                        <p class="stat-number" th:text="${transactions.isEmpty() ? '0' : #aggregates.sum(transactions.![jumlahKg])} + ' Kg'">0 Kg</p>
+                    </div>
+                </div>
+                </div>
+            </section>
+
+            <div class="toolbar">
+                <div class="toolbar-copy">
+                    <h2>Riwayat Transaksi</h2>
+                    <p>ADMIN melihat seluruh transaksi yang sudah dicatat.</p>
+                </div>
+                <div class="search-wrapper">
+                    <svg class="search-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="m21 21-5-5m2-5a7 7 0 1 1-14 0 7 7 0 0 1 14 0Z"></path>
+                    </svg>
+                    <input type="text" id="trxSearch" class="search-input" placeholder="Cari transaksi..." onkeyup="filterTable('trxSearch','trxTable','.trx-tanggal,.trx-warga,.trx-sampah,.trx-kategori')">
+                </div>
+                <button type="button" class="btn btn-primary" onclick="openTransactionForm()">
+                    Tambah Setoran
+                </button>
+            </div>
+
+            <div class="stack">
+                <section class="card card-soft">
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="modern-table" id="trxTable">
+                                <colgroup>
+                                    <col class="col-date">
+                                    <col class="col-person">
+                                    <col>
+                                    <col class="col-category">
+                                    <col class="col-weight">
+                                    <col class="col-status">
+                                    <col class="col-note">
+                                    <col class="col-actions">
+                                </colgroup>
+                                <thead>
+                                    <tr>
+                                        <th>Tanggal</th>
+                                        <th>Nama Warga</th>
+                                        <th>Jenis Sampah</th>
+                                        <th>Kategori</th>
+                                        <th>Jumlah Kg</th>
+                                        <th>Status</th>
+                                        <th>Keterangan</th>
+                                        <th class="col-actions-cell">Aksi</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr th:each="trx : ${transactions}" th:id="'trx-row-' + ${trx.idTransaction}">
+                                        <td class="trx-tanggal" th:text="${trx.tanggal}">2026-06-07</td>
+                                        <td>
+                                            <div class="user-cell">
+                                                <div class="mini-avatar" th:text="${#strings.substring(trx.user.nama, 0, 1)}">W</div>
+                                                <span class="cell-title trx-warga" th:text="${trx.user.nama}">Nama Warga</span>
+                                            </div>
+                                        </td>
+                                        <td class="trx-sampah text-strong" th:text="${trx.waste.namaSampah}">Botol Plastik</td>
+                                        <td>
+                                            <span class="badge trx-kategori" th:classappend="${'badge-' + #strings.toLowerCase(trx.waste.category.namaKategori)}" th:text="${trx.waste.category.namaKategori}">Anorganik</span>
+                                        </td>
+                                        <td class="text-primary text-strong" th:text="${trx.jumlahKg} + ' Kg'">0 Kg</td>
+                                        <td>
+                                            <span th:if="${trx.status == null or trx.status.name() == 'APPROVED'}" class="badge status-badge">Disetujui</span>
+                                            <span th:if="${trx.status?.name() == 'PENDING'}" class="badge" style="background-color: rgba(245, 158, 11, 0.15); color: #b45309; border-color: rgba(245, 158, 11, 0.3);">Menunggu</span>
+                                            <span th:if="${trx.status?.name() == 'REJECTED'}" class="badge" style="background-color: rgba(239, 68, 68, 0.15); color: #b91c1c; border-color: rgba(239, 68, 68, 0.3);">Ditolak</span>
+                                        </td>
+                                        <td class="text-muted" th:text="${'Setoran ' + trx.waste.category.namaKategori}">Setoran dicatat</td>
+                                        <td class="col-actions-cell">
+                                            <div class="action-buttons" th:if="${trx.status == null or trx.status.name() == 'APPROVED' or trx.status.name() == 'REJECTED'}">
+                                                <button type="button" class="btn btn-sm btn-warning"
+                                                        onclick="editTransaction(this)"
+                                                        th:data-id="${trx.idTransaction}"
+                                                        th:data-user-id="${trx.user.idUser}"
+                                                        th:data-waste-id="${trx.waste.idWaste}"
+                                                        th:data-jumlah-kg="${trx.jumlahKg}"
+                                                        th:data-tanggal="${trx.tanggal}">
+                                                    Edit
+                                                </button>
+                                                <a th:href="@{/transactions-page/delete/{id}(id=${trx.idTransaction})}" class="btn btn-sm btn-danger" onclick="return confirmDelete('Hapus transaksi setoran ini?')">Hapus</a>
+                                            </div>
+                                            <div class="action-buttons" th:if="${trx.status?.name() == 'PENDING'}">
+                                                <a th:href="@{/transactions-page/approve/{id}(id=${trx.idTransaction})}" class="btn btn-sm btn-primary" style="background: var(--primary-dark)">Terima</a>
+                                                <a th:href="@{/transactions-page/reject/{id}(id=${trx.idTransaction})}" class="btn btn-sm btn-danger">Tolak</a>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    <tr th:if="${#lists.isEmpty(transactions)}">
+                                        <td colspan="7">
+                                            <div class="empty-state">
+                                                <span class="empty-icon" aria-hidden="true">
+                                                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"></path>
+                                                    </svg>
+                                                </span>
+                                                <p class="empty-title">Belum ada transaksi</p>
+                                                <p class="empty-desc">Catat transaksi setoran pertama melalui form di samping.</p>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <div class="modal-overlay" id="formModal" aria-hidden="true">
+                <section class="modal-dialog card card-soft modal-dialog-sm" id="formCard" role="dialog" aria-modal="true" aria-labelledby="formTitle">
+                    <div class="modal-header">
+                        <div>
+                            <h2 id="formTitle">Tambah Transaksi Setoran</h2>
+                            <p>Pastikan warga dan jenis sampah sudah terdaftar.</p>
+                        </div>
+                        <button type="button" class="icon-button" onclick="resetTransactionForm(); closeFormModal()" aria-label="Tutup popup">
+                            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 6l12 12M18 6 6 18"></path>
+                            </svg>
+                        </button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="section-header">
+                            <div>
+                                <p class="helper-text">Catat transaksi berdasarkan warga, jenis sampah, tanggal, dan berat.</p>
+                            </div>
+                            <span class="badge edit-form-indicator" id="editIndicator">MODE EDIT</span>
+                        </div>
+
+                        <form th:action="@{/transactions-page/save}" method="post" id="trxForm">
+                            <input type="hidden" id="idTransaction" name="idTransaction">
+                            <div class="form-group">
+                                <label class="form-label" for="tanggal">Tanggal</label>
+                                <input type="date" id="tanggal" name="tanggal" class="form-control" required th:value="${#dates.format(#dates.createNow(), 'yyyy-MM-dd')}">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label" for="userId">Nama Warga</label>
+                                <select id="userId" name="userId" class="form-control" required>
+                                    <option value="">Pilih warga</option>
+                                    <option th:each="u : ${users}" th:value="${u.idUser}" th:text="${u.nama} + ' - ' + ${u.alamat}">Nama Warga</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label" for="wasteId">Jenis Sampah</label>
+                                <select id="wasteId" name="wasteId" class="form-control" required>
+                                    <option value="">Pilih jenis sampah</option>
+                                    <option th:each="w : ${wastes}" th:value="${w.idWaste}" th:text="${w.namaSampah} + ' - ' + ${w.category.namaKategori}">Jenis Sampah</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label" for="jumlahKg">Jumlah Kg</label>
+                                <input type="number" step="0.1" min="0.1" id="jumlahKg" name="jumlahKg" class="form-control" placeholder="Contoh: 2.5" required>
+                            </div>
+                            <div class="form-actions">
+                                <button type="button" class="btn btn-outline" onclick="resetTransactionForm(); closeFormModal()">Batal</button>
+                                <button type="submit" id="btnSubmit" class="btn btn-primary">Simpan Setoran</button>
+                            </div>
+                        </form>
+                    </div>
+                </section>
+            </div>
+        </main>
+    </div>
+    <script th:src="@{/js/dashboard.js}"></script>
+</body>
+</html>

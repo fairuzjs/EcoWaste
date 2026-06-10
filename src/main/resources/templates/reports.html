@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Laporan - EcoWaste</title>
+    <link rel="stylesheet" th:href="@{/css/dashboard.css}">
+</head>
+<body>
+    <div class="app-container">
+        <div th:replace="~{fragments/sidebar :: sidebar(activeMenu='reports')}"></div>
+
+        <main class="main-content">
+            <header class="page-header">
+                <div>
+                    <p class="page-kicker">Laporan</p>
+                    <h1>Rekapitulasi Setoran Sampah</h1>
+                    <p class="subtitle">Ringkasan total sistem, akumulasi per kategori, dan kontribusi per warga.</p>
+                </div>
+                <div class="header-actions">
+                    <button type="button" class="btn btn-outline" onclick="window.print()">
+                        <svg class="btn-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 8V4h10v4M7 17H5a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2h-2M7 14h10v6H7v-6Z"></path>
+                        </svg>
+                        Cetak
+                    </button>
+                    <div class="user-profile">
+                        <div class="avatar" th:text="${#strings.substring(#authentication.principal.nama, 0, 1)}">A</div>
+                        <div>
+                            <span class="user-profile-name" th:text="${#authentication.principal.nama}">Admin</span>
+                            <span class="badge badge-admin">ADMIN</span>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <section class="summary-panel">
+                <div class="summary-copy">
+                    <h2>Laporan Total Sistem</h2>
+                    <p>Akumulasi seluruh transaksi setoran yang tercatat.</p>
+                </div>
+                <div class="summary-metrics">
+                    <div class="metric-card">
+                        <div class="stat-icon blue">
+                            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"></path>
+                            </svg>
+                        </div>
+                        <div>
+                            <p class="stat-label">Total Transaksi</p>
+                            <p class="stat-number" th:text="${totalReport.totalTransaksi}">0</p>
+                        </div>
+                    </div>
+                    <div class="metric-card metric-card-strong">
+                        <div class="stat-icon">
+                            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 20h12M12 4v16M7 7l-3 6h6L7 7Zm10 0-3 6h6l-3-6Z"></path>
+                            </svg>
+                        </div>
+                        <div>
+                            <p class="stat-label">Total Berat Sampah</p>
+                            <p class="stat-number" th:text="${totalReport.totalSampahKg} + ' Kg'">0 Kg</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <div class="toolbar">
+                <div class="toolbar-copy">
+                    <h2>Detail Laporan</h2>
+                    <p>Filter kategori atau nama warga secara cepat.</p>
+                </div>
+                <div class="search-wrapper">
+                    <svg class="search-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="m21 21-5-5m2-5a7 7 0 1 1-14 0 7 7 0 0 1 14 0Z"></path>
+                    </svg>
+                    <input type="text" id="reportFilter" class="search-input" placeholder="Cari laporan..." onkeyup="filterCards('reportFilter','reportCategoryList','.report-category-card','.cat-name'); filterCards('reportFilter','reportWargaList','.report-user-card','.warga-rep-nama')">
+                </div>
+            </div>
+
+            <div class="reports-grid">
+                <section class="card card-soft">
+                    <div class="card-body">
+                        <div class="section-header">
+                            <div>
+                                <h2>Laporan per Kategori Sampah</h2>
+                                <p>Komposisi berat sampah dari seluruh setoran.</p>
+                            </div>
+                        </div>
+
+                        <div th:if="${not #lists.isEmpty(categoryReports)}" class="report-list" id="reportCategoryList">
+                            <article class="report-category-card" th:each="cat : ${categoryReports}">
+                                <div class="report-card-main">
+                                    <span class="badge cat-name" th:classappend="${'badge-' + #strings.toLowerCase(cat.namaKategori)}" th:text="${cat.namaKategori}">Organik</span>
+                                    <strong th:text="${cat.totalSampahKg} + ' Kg'">0 Kg</strong>
+                                </div>
+                                <div class="report-card-progress">
+                                    <div class="progress-bar" aria-hidden="true">
+                                        <div class="progress-fill" th:style="'width: ' + (${totalReport.totalSampahKg > 0 ? (cat.totalSampahKg * 100 / totalReport.totalSampahKg) : 0}) + '%;'"></div>
+                                    </div>
+                                    <span th:text="${totalReport.totalSampahKg > 0 ? #numbers.formatDecimal((cat.totalSampahKg * 100.0 / totalReport.totalSampahKg), 1, 1) + '%' : '0%'}">0%</span>
+                                </div>
+                            </article>
+                        </div>
+
+                        <div th:if="${#lists.isEmpty(categoryReports)}" class="empty-state">
+                            <span class="empty-icon" aria-hidden="true">
+                                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 7h.01M4 4h6l10 10-6 6L4 10V4Z"></path>
+                                </svg>
+                            </span>
+                            <p class="empty-title">Belum ada laporan kategori</p>
+                            <p class="empty-desc">Laporan akan muncul setelah transaksi setoran dibuat.</p>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="card card-soft">
+                    <div class="card-body">
+                        <div class="section-header">
+                            <div>
+                                <h2>Laporan per Warga</h2>
+                                <p>Kontribusi transaksi dan berat setoran setiap warga.</p>
+                            </div>
+                        </div>
+
+                        <div th:if="${not #lists.isEmpty(userReports)}" class="report-list" id="reportWargaList">
+                            <article class="report-user-card" th:each="userRep : ${userReports}">
+                                <div class="user-cell">
+                                    <div class="mini-avatar" th:text="${#strings.substring(userRep.nama, 0, 1)}">W</div>
+                                    <span class="cell-title warga-rep-nama" th:text="${userRep.nama}">Nama Warga</span>
+                                </div>
+                                <div class="report-user-metrics">
+                                    <span th:text="${userRep.totalTransaksi} + ' Kali'">0 Kali</span>
+                                    <strong th:text="${userRep.totalSampahKg} + ' Kg'">0 Kg</strong>
+                                </div>
+                            </article>
+                        </div>
+
+                        <div th:if="${#lists.isEmpty(userReports)}" class="empty-state">
+                            <span class="empty-icon" aria-hidden="true">
+                                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 19a4 4 0 0 0-8 0M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z"></path>
+                                </svg>
+                            </span>
+                            <p class="empty-title">Belum ada laporan warga</p>
+                            <p class="empty-desc">Tambahkan warga dan transaksi untuk melihat laporan kontribusi.</p>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </main>
+    </div>
+    <script th:src="@{/js/dashboard.js}"></script>
+</body>
+</html>

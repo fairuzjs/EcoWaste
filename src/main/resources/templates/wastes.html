@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jenis Sampah - EcoWaste</title>
+    <link rel="stylesheet" th:href="@{/css/dashboard.css}">
+</head>
+<body>
+    <div class="app-container">
+        <div th:replace="~{fragments/sidebar :: sidebar(activeMenu='wastes')}"></div>
+
+        <main class="main-content">
+            <header class="page-header">
+                <div>
+                    <p class="page-kicker">Data Master</p>
+                    <h1>Jenis Sampah</h1>
+                    <p class="subtitle">Kelola nama sampah dan kategori pemilahannya untuk transaksi setoran.</p>
+                </div>
+                <div class="user-profile">
+                    <div class="avatar" th:text="${#strings.substring(#authentication.principal.nama, 0, 1)}">A</div>
+                    <div>
+                        <span class="user-profile-name" th:text="${#authentication.principal.nama}">Admin</span>
+                        <span class="badge badge-admin">ADMIN</span>
+                    </div>
+                </div>
+            </header>
+
+            <div th:if="${successMessage}" class="alert alert-success" th:text="${successMessage}">Data berhasil disimpan.</div>
+            <div th:if="${errorMessage}" class="alert alert-danger" th:text="${errorMessage}">Terjadi kesalahan.</div>
+
+            <div class="toolbar">
+                <div class="toolbar-copy">
+                    <h2>Daftar Jenis Sampah</h2>
+                    <p>Cari berdasarkan nama sampah atau kategori.</p>
+                </div>
+                <div class="search-wrapper">
+                    <svg class="search-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="m21 21-5-5m2-5a7 7 0 1 1-14 0 7 7 0 0 1 14 0Z"></path>
+                    </svg>
+                    <input type="text" id="wasteSearch" class="search-input" placeholder="Cari jenis sampah..." onkeyup="filterTable('wasteSearch','wasteTable','.waste-name,.waste-category')">
+                </div>
+                <button type="button" class="btn btn-primary" onclick="openWasteForm()">
+                    Tambah Jenis Sampah
+                </button>
+            </div>
+
+            <div class="stack">
+                <section class="card card-soft">
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="modern-table" id="wasteTable">
+                                <colgroup>
+                                    <col class="col-id">
+                                    <col>
+                                    <col class="col-category">
+                                    <col class="col-actions">
+                                </colgroup>
+                                <thead>
+                                    <tr>
+                                        <th>ID</th>
+                                        <th>Nama Sampah</th>
+                                        <th>Kategori</th>
+                                        <th class="col-actions-cell">Aksi</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr th:each="waste : ${wastes}" th:id="'waste-row-' + ${waste.idWaste}">
+                                        <td th:text="${waste.idWaste}">1</td>
+                                        <td class="waste-name text-strong" th:text="${waste.namaSampah}">Botol Plastik</td>
+                                        <td>
+                                            <span class="badge waste-category" th:classappend="${'badge-' + #strings.toLowerCase(waste.category.namaKategori)}" th:text="${waste.category.namaKategori}">Anorganik</span>
+                                        </td>
+                                        <td class="col-actions-cell">
+                                            <div class="action-buttons">
+                                                <button type="button" class="btn btn-sm btn-warning"
+                                                        onclick="editWaste(this)"
+                                                        th:data-id="${waste.idWaste}"
+                                                        th:data-nama="${waste.namaSampah}"
+                                                        th:data-category-id="${waste.category.idCategory}">
+                                                    Edit
+                                                </button>
+                                                <a th:href="@{/wastes-page/delete/{id}(id=${waste.idWaste})}" class="btn btn-sm btn-danger" onclick="return confirmDelete('Hapus jenis sampah ini?')">Hapus</a>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    <tr th:if="${#lists.isEmpty(wastes)}">
+                                        <td colspan="4">
+                                            <div class="empty-state">
+                                                <span class="empty-icon" aria-hidden="true">
+                                                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 7h16M9 7V4h6v3m-8 0 1 13h8l1-13M10 11v5M14 11v5"></path>
+                                                    </svg>
+                                                </span>
+                                                <p class="empty-title">Belum ada jenis sampah</p>
+                                                <p class="empty-desc">Tambahkan jenis sampah agar transaksi setoran bisa dicatat.</p>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <div class="modal-overlay" id="formModal" aria-hidden="true">
+                <section class="modal-dialog card card-soft modal-dialog-sm" id="formCard" role="dialog" aria-modal="true" aria-labelledby="formTitle">
+                    <div class="modal-header">
+                        <div>
+                            <h2 id="formTitle">Tambah Jenis Sampah</h2>
+                            <p>Pilih kategori yang sesuai agar laporan per kategori akurat.</p>
+                        </div>
+                        <button type="button" class="icon-button" onclick="resetWasteForm(); closeFormModal()" aria-label="Tutup popup">
+                            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 6l12 12M18 6 6 18"></path>
+                            </svg>
+                        </button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="section-header">
+                            <div>
+                                <p class="helper-text">Jenis sampah akan dipilih saat mencatat Transaksi Setoran.</p>
+                            </div>
+                            <span class="badge edit-form-indicator" id="editIndicator">MODE EDIT</span>
+                        </div>
+
+                        <form th:action="@{/wastes-page/save}" method="post" id="wasteForm">
+                            <input type="hidden" id="idWaste" name="idWaste">
+                            <div class="form-group">
+                                <label class="form-label" for="namaSampah">Nama Sampah</label>
+                                <input type="text" id="namaSampah" name="namaSampah" class="form-control" placeholder="Contoh: Botol Plastik, Daun Kering" required>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label" for="categoryId">Kategori Sampah</label>
+                                <select id="categoryId" name="categoryId" class="form-control" required>
+                                    <option value="">Pilih kategori</option>
+                                    <option th:each="cat : ${categories}" th:value="${cat.idCategory}" th:text="${cat.namaKategori}">Organik</option>
+                                </select>
+                            </div>
+                            <div class="form-actions">
+                                <button type="button" class="btn btn-outline" onclick="resetWasteForm(); closeFormModal()">Batal</button>
+                                <button type="submit" id="btnSubmit" class="btn btn-primary">Simpan Jenis Sampah</button>
+                            </div>
+                        </form>
+                    </div>
+                </section>
+            </div>
+        </main>
+    </div>
+    <script th:src="@{/js/dashboard.js}"></script>
+</body>
+</html>

@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Saya - EcoWaste</title>
+    <link rel="stylesheet" th:href="@{/css/dashboard.css}">
+</head>
+<body>
+    <div class="app-container">
+        <div th:replace="~{fragments/sidebar :: sidebar(activeMenu='warga-dashboard')}"></div>
+
+        <main class="main-content">
+            <header class="page-header">
+                <div>
+                    <p class="page-kicker">Dashboard Warga</p>
+                    <h1 th:text="'Halo, ' + ${#strings.arraySplit(namaWarga, ' ')[0]}">Halo, Warga</h1>
+                    <p class="subtitle">Ringkasan pribadi setoran sampah Anda di EcoWaste.</p>
+                </div>
+            </header>
+
+            <div th:if="${successMessage}" class="alert alert-success" th:text="${successMessage}">Berhasil</div>
+            <div th:if="${errorMessage}" class="alert alert-danger" th:text="${errorMessage}">Gagal</div>
+
+            <section class="citizen-overview" aria-label="Ringkasan warga">
+                <div class="citizen-welcome-card">
+                    <div class="citizen-welcome-copy">
+                        <span class="badge badge-warga">ECO-WARGA</span>
+                        <h2>Kontribusi Lingkungan Anda</h2>
+                        <p>Terima kasih telah berpartisipasi aktif dalam menjaga kelestarian lingkungan bersama EcoWaste.</p>
+                    </div>
+                    <div class="citizen-chart" aria-hidden="true">
+                        <span th:style="'height:' + (${totalTransaksi > 0 ? 34 : 8}) + 'px'"></span>
+                        <span th:style="'height:' + (${totalSampahKg > 0 ? 58 : 12}) + 'px'"></span>
+                        <span th:style="'height:' + (${totalTransaksi > 1 ? 44 : 10}) + 'px'"></span>
+                    </div>
+                </div>
+
+                <div class="metric-card dashboard-metric">
+                    <div class="stat-icon blue">
+                        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"></path>
+                        </svg>
+                    </div>
+                    <div>
+                        <p class="stat-label">Total Transaksi Saya</p>
+                        <p class="stat-number" th:text="${totalTransaksi} + ' Kali'">0 Kali</p>
+                    </div>
+                    <div class="mini-chart bars-chart bars-chart-blue" aria-hidden="true">
+                        <span th:style="'height:' + (${totalTransaksi > 0 ? 30 : 8}) + 'px'"></span>
+                        <span th:style="'height:' + (${totalTransaksi > 1 ? 52 : 12}) + 'px'"></span>
+                        <span th:style="'height:' + (${totalTransaksi > 2 ? 42 : 16}) + 'px'"></span>
+                    </div>
+                </div>
+                <div class="metric-card metric-card-strong dashboard-metric">
+                    <div class="stat-icon">
+                        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 20h12M12 4v16M7 7l-3 6h6L7 7Zm10 0-3 6h6l-3-6Z"></path>
+                        </svg>
+                    </div>
+                    <div>
+                        <p class="stat-label">Total Sampah Saya</p>
+                        <p class="stat-number" th:text="${totalSampahKg} + ' Kg'">0 Kg</p>
+                    </div>
+                </div>
+            </section>
+
+            <section class="card card-soft history-section" id="riwayat-setoran">
+                <div class="card-body">
+                    <div class="section-header">
+                        <div>
+                            <h2>Riwayat Setoran Saya</h2>
+                            <p>Data di halaman ini hanya menampilkan setoran milik akun Anda.</p>
+                        </div>
+                        <button type="button" class="btn btn-primary" onclick="openWargaTrxForm()">
+                            Buat Setoran Baru
+                        </button>
+                    </div>
+
+                    <div th:if="${not #lists.isEmpty(transactions)}" class="citizen-history-list">
+                        <article class="citizen-history-card" th:each="trx : ${transactions}">
+                            <div class="history-date">
+                                <span th:text="${trx.tanggal}">2026-06-07</span>
+                            </div>
+                            <div class="history-main">
+                                <span class="cell-title" th:text="${trx.waste.namaSampah}">Botol Plastik</span>
+                                <span class="badge" th:classappend="${'badge-' + #strings.toLowerCase(trx.waste.category.namaKategori)}" th:text="${trx.waste.category.namaKategori}">Organik</span>
+                            </div>
+                            <div class="history-meta">
+                                <strong th:text="${trx.jumlahKg} + ' Kg'">0 Kg</strong>
+                                <span th:if="${trx.status == null or trx.status.name() == 'APPROVED'}" class="badge status-badge">Disetujui</span>
+                                <span th:if="${trx.status?.name() == 'PENDING'}" class="badge" style="background-color: rgba(245, 158, 11, 0.15); color: #b45309; border-color: rgba(245, 158, 11, 0.3);">Menunggu</span>
+                                <span th:if="${trx.status?.name() == 'REJECTED'}" class="badge" style="background-color: rgba(239, 68, 68, 0.15); color: #b91c1c; border-color: rgba(239, 68, 68, 0.3);">Ditolak</span>
+                            </div>
+                        </article>
+                    </div>
+
+                    <div th:if="${#lists.isEmpty(transactions)}" class="empty-state">
+                        <span class="empty-icon" aria-hidden="true">
+                            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"></path>
+                            </svg>
+                        </span>
+                        <p class="empty-title">Belum ada setoran</p>
+                        <p class="empty-desc">Setelah admin mencatat transaksi setoran Anda, riwayatnya akan tampil di halaman ini.</p>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- Form Tambah Setoran Modal -->
+        <div class="modal-overlay" id="formModal" aria-hidden="true">
+            <section class="modal-dialog card card-soft modal-dialog-sm" id="formCard" role="dialog" aria-modal="true" aria-labelledby="formTitle">
+                <div class="modal-header">
+                    <div>
+                        <h2 id="formTitle">Buat Setoran Baru</h2>
+                        <p>Masukkan berat dan jenis sampah yang disetorkan.</p>
+                    </div>
+                    <button type="button" class="icon-button" onclick="closeFormModal()" aria-label="Tutup popup">
+                        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 6l12 12M18 6 6 18"></path>
+                        </svg>
+                    </button>
+                </div>
+                <div class="modal-body">
+                    <form th:action="@{/warga/transactions/save}" method="post" id="wargaTrxForm">
+                        <div class="form-group">
+                            <label class="form-label" for="tanggal">Tanggal</label>
+                            <input type="date" id="tanggal" name="tanggal" class="form-control" required th:value="${#dates.format(#dates.createNow(), 'yyyy-MM-dd')}">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="wasteId">Jenis Sampah</label>
+                            <select id="wasteId" name="wasteId" class="form-control" required>
+                                <option value="">Pilih jenis sampah...</option>
+                                <option th:each="w : ${wastes}" th:value="${w.idWaste}" th:text="${w.namaSampah} + ' - ' + ${w.category.namaKategori}">Jenis Sampah</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="jumlahKg">Jumlah Kg</label>
+                            <input type="number" step="0.1" min="0.1" id="jumlahKg" name="jumlahKg" class="form-control" placeholder="Contoh: 1.5" required>
+                        </div>
+                        <div class="form-actions" style="margin-top: 1.5rem;">
+                            <button type="button" class="btn btn-outline" onclick="closeFormModal()">Batal</button>
+                            <button type="submit" class="btn btn-primary">Kirim Setoran</button>
+                        </div>
+                    </form>
+                </div>
+            </section>
+        </div>
+    </div>
+    
+    <script th:src="@{/js/dashboard.js}"></script>
+    <script>
+        function openWargaTrxForm() {
+            const modal = document.getElementById('formModal');
+            if(modal) {
+                modal.classList.add('show');
+                modal.setAttribute('aria-hidden', 'false');
+                document.body.classList.add('modal-open');
+            }
+        }
+    </script>
+</body>
+</html>

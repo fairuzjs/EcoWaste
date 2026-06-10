@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Warga - EcoWaste</title>
+    <link rel="stylesheet" th:href="@{/css/dashboard.css}">
+</head>
+<body>
+    <div class="app-container">
+        <div th:replace="~{fragments/sidebar :: sidebar(activeMenu='users')}"></div>
+
+        <main class="main-content">
+            <header class="page-header">
+                <div>
+                    <p class="page-kicker">Data Master</p>
+                    <h1>Warga</h1>
+                    <p class="subtitle">Kelola akun warga dan admin yang dapat masuk ke sistem EcoWaste.</p>
+                </div>
+                <div class="user-profile">
+                    <div class="avatar" th:text="${#strings.substring(#authentication.principal.nama, 0, 1)}">A</div>
+                    <div>
+                        <span class="user-profile-name" th:text="${#authentication.principal.nama}">Admin</span>
+                        <span class="badge badge-admin">ADMIN</span>
+                    </div>
+                </div>
+            </header>
+
+            <div th:if="${successMessage}" class="alert alert-success" th:text="${successMessage}">Data berhasil disimpan.</div>
+            <div th:if="${errorMessage}" class="alert alert-danger" th:text="${errorMessage}">Terjadi kesalahan.</div>
+
+            <div class="toolbar">
+                <div class="toolbar-copy">
+                    <h2>Daftar Warga & Admin</h2>
+                    <p>Gunakan pencarian untuk menemukan nama, username, alamat, atau nomor HP.</p>
+                </div>
+                <div class="search-wrapper">
+                    <svg class="search-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="m21 21-5-5m2-5a7 7 0 1 1-14 0 7 7 0 0 1 14 0Z"></path>
+                    </svg>
+                    <input type="text" id="wargaSearch" class="search-input" placeholder="Cari warga..." onkeyup="filterTable('wargaSearch','wargaTable','.warga-nama,.warga-username,.warga-alamat,.warga-no-hp')">
+                </div>
+                <button type="button" class="btn btn-primary" onclick="openUserForm()">
+                    Tambah Warga
+                </button>
+            </div>
+
+            <div class="stack">
+                <section class="card card-soft">
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="modern-table" id="wargaTable">
+                                <thead>
+                                    <tr>
+                                        <th>ID</th>
+                                        <th>Nama</th>
+                                        <th>Username</th>
+                                        <th>Alamat</th>
+                                        <th>No HP</th>
+                                        <th>Role</th>
+                                        <th>Aksi</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr th:each="user : ${users}" th:id="'warga-row-' + ${user.idUser}">
+                                        <td th:text="${user.idUser}">1</td>
+                                        <td>
+                                            <div class="user-cell">
+                                                <div class="mini-avatar" th:text="${#strings.substring(user.nama, 0, 1)}">W</div>
+                                                <span class="cell-title warga-nama" th:text="${user.nama}">Nama Warga</span>
+                                            </div>
+                                        </td>
+                                        <td class="warga-username text-muted" th:text="${user.username}">username</td>
+                                        <td class="warga-alamat" th:text="${user.alamat}">Alamat</td>
+                                        <td class="warga-no-hp" th:text="${user.noHp}">0800</td>
+                                        <td>
+                                            <span class="badge" th:classappend="${'badge-' + #strings.toLowerCase(user.role)}" th:text="${user.role}">WARGA</span>
+                                        </td>
+                                        <td>
+                                            <div class="action-buttons">
+                                                <button type="button" class="btn btn-sm btn-warning"
+                                                        onclick="editUser(this)"
+                                                        th:data-id="${user.idUser}"
+                                                        th:data-nama="${user.nama}"
+                                                        th:data-username="${user.username}"
+                                                        th:data-alamat="${user.alamat}"
+                                                        th:data-no-hp="${user.noHp}"
+                                                        th:data-role="${user.role}">
+                                                    Edit
+                                                </button>
+                                                <a th:href="@{/users-page/delete/{id}(id=${user.idUser})}" class="btn btn-sm btn-danger" onclick="return confirmDelete('Hapus data warga ini?')">Hapus</a>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    <tr th:if="${#lists.isEmpty(users)}">
+                                        <td colspan="7">
+                                            <div class="empty-state">
+                                                <span class="empty-icon" aria-hidden="true">
+                                                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 19a4 4 0 0 0-8 0M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z"></path>
+                                                    </svg>
+                                                </span>
+                                                <p class="empty-title">Belum ada warga</p>
+                                                <p class="empty-desc">Tambahkan data warga untuk mulai mencatat setoran sampah.</p>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <div class="modal-overlay" id="formModal" aria-hidden="true">
+                <section class="modal-dialog card card-soft" id="formCard" role="dialog" aria-modal="true" aria-labelledby="formTitle">
+                    <div class="modal-header">
+                        <div>
+                            <h2 id="formTitle">Tambah Warga</h2>
+                            <p>Mode edit akan menyorot form dan baris data yang dipilih.</p>
+                        </div>
+                        <button type="button" class="icon-button" onclick="resetUserForm(); closeFormModal()" aria-label="Tutup popup">
+                            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 6l12 12M18 6 6 18"></path>
+                            </svg>
+                        </button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="section-header">
+                            <div>
+                                <p class="helper-text">Isi data akun warga atau admin dengan lengkap.</p>
+                            </div>
+                            <span class="badge edit-form-indicator" id="editIndicator">MODE EDIT</span>
+                        </div>
+
+                        <form th:action="@{/users-page/save}" method="post" id="wargaForm">
+                            <input type="hidden" id="idUser" name="idUser">
+
+                            <div class="form-grid">
+                                <div>
+                                    <div class="form-group">
+                                        <label class="form-label" for="nama">Nama Lengkap</label>
+                                        <input type="text" id="nama" name="nama" class="form-control" placeholder="Nama lengkap warga" required>
+                                    </div>
+                                    <div class="form-group">
+                                        <label class="form-label" for="username">Username</label>
+                                        <input type="text" id="username" name="username" class="form-control" placeholder="Username login">
+                                        <p class="helper-text">Wajib diisi saat menambah warga baru.</p>
+                                    </div>
+                                    <div class="form-group">
+                                        <label class="form-label" for="password">Password</label>
+                                        <input type="password" id="password" name="password" class="form-control" placeholder="Isi untuk akun baru atau ubah password">
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <div class="form-group">
+                                        <label class="form-label" for="noHp">No HP</label>
+                                        <input type="text" id="noHp" name="noHp" class="form-control" placeholder="Contoh: 081234567890">
+                                    </div>
+                                    <div class="form-group">
+                                        <label class="form-label" for="role">Role</label>
+                                        <select id="role" name="role" class="form-control" required>
+                                            <option value="WARGA">WARGA</option>
+                                            <option value="ADMIN">ADMIN</option>
+                                        </select>
+                                    </div>
+                                    <div class="form-group">
+                                        <label class="form-label" for="alamat">Alamat</label>
+                                        <textarea id="alamat" name="alamat" class="form-control" placeholder="Alamat lengkap warga" required></textarea>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="form-actions">
+                                <button type="button" class="btn btn-outline" onclick="resetUserForm(); closeFormModal()">Batal</button>
+                                <button type="submit" id="btnSubmit" class="btn btn-primary">Simpan Warga</button>
+                            </div>
+                        </form>
+                    </div>
+                </section>
+            </div>
+        </main>
+    </div>
+    <script th:src="@{/js/dashboard.js}"></script>
+</body>
+</html>
